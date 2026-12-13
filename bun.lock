@@ -4,6 +4,9 @@
   "workspaces": {
     "": {
       "name": "vite-monorepo",
+      "dependencies": {
+        "lucide-react": "^1.91.0",
+      },
       "devDependencies": {
         "prettier": "^3.10.1",
         "prettier-plugin-tailwindcss": "^0.8.1",
