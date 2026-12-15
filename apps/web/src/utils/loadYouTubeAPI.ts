@@ -1,11 +1,10 @@
-import type { YTNamespace } from "../types/youtube";
 
-let ytApiPromise: Promise<YTNamespace> | null = null;
+let ytApiPromise: Promise<typeof YT> | null = null;
 
-export function loadYouTubeAPI(): Promise<YTNamespace> {
+export function loadYouTubeAPI(): Promise<typeof YT> {
   if (ytApiPromise) return ytApiPromise;
 
-  ytApiPromise = new Promise<YTNamespace>((resolve) => {
+  ytApiPromise = new Promise<typeof YT>((resolve) => {
     if (window.YT && window.YT.Player) {
       resolve(window.YT);
       return;

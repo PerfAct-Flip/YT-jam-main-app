@@ -22,8 +22,5 @@
   "workspaces": [
     "apps/*",
     "packages/*"
-  ],
-  "dependencies": {
-    "lucide-react": "^1.91.0"
-  }
+  ]
 }

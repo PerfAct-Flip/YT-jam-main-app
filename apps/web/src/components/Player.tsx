@@ -6,7 +6,6 @@ import {
   type Ref,
 } from "react";
 import { loadYouTubeAPI } from "../utils/loadYouTubeAPI";
-import type { YTPlayer } from "../types/youtube";
 import Controls from "./Controls";
 // import "./SyncedYouTubePlayer.css";
 
@@ -39,7 +38,7 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
   // DOM & YouTube instance refs (mutated without causing React re-renders)
   const containerRef = useRef<HTMLDivElement | null>(null); // Outer wrapper (used for fullscreen)
   const mountNodeRef = useRef<HTMLDivElement | null>(null); // Empty div where YT.Player mounts its iframe
-  const playerRef = useRef<YTPlayer | null>(null); // Holds the active YT.Player instance
+  const playerRef = useRef<YT.Player | null>(null); // Holds the active YT.Player instance
 
   // Guard flags stored in refs so event/interval callbacks always see latest values without re-subscribing
   const isRemoteActionRef = useRef<boolean>(false); // True while applying an incoming sync action (prevents echo loops)
@@ -133,19 +132,23 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
             setVolume(e.target.getVolume());
             setIsMuted(e.target.isMuted());
           },
-          onStateChange: (e) => {
+          onStateChange: (e: YT.OnStateChangeEvent) => {
             if (!isMounted || !window.YT) return;
-            const YTState = window.YT.PlayerState;
 
-            if (e.data === YTState.PLAYING) {
-              setPlayerState("playing");
-              setDuration(e.target.getDuration());
-            } else if (e.data === YTState.PAUSED) {
-              setPlayerState("paused");
-            } else if (e.data === YTState.ENDED) {
-              setPlayerState("ended");
-            } else if (e.data === YTState.BUFFERING) {
-              setPlayerState("buffering");
+            switch (e.data) {
+              case YT.PlayerState.PLAYING:
+                setPlayerState("playing");
+                setDuration(e.target.getDuration());
+                break;
+              case YT.PlayerState.PAUSED:
+                setPlayerState("paused");
+                break;
+              case YT.PlayerState.ENDED:
+                setPlayerState("ended");
+                break;
+              case YT.PlayerState.BUFFERING:
+                setPlayerState("buffering");
+                break;
             }
           },
           onError: (e) => console.error("YouTube Player Error:", e.data),

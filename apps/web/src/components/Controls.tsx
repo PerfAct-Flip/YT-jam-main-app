@@ -1,11 +1,10 @@
 
 import { Play } from 'lucide-react';
-import type { YTPlayer } from "../types/youtube";
 import type { SyncActionType, SyncAction, PlayerUIState } from "./Player";
 
 export interface ControlsProps {
     isReady: boolean;
-    playerRef: React.RefObject<YTPlayer | null>;
+    playerRef: React.RefObject<YT.Player | null>;
     playerState: PlayerUIState;
     emitAction: (
         type: SyncActionType,
@@ -56,7 +55,7 @@ function Controls({
         if (!isReady || !playerRef.current || !window.YT) return;
         const state = playerRef.current.getPlayerState();
 
-        if (state === window.YT.PlayerState.PLAYING) {
+        if (state === YT.PlayerState.PLAYING) {
             playerRef.current.pauseVideo();
             emitAction("PAUSE");
         } else {
