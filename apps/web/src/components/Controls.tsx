@@ -1,5 +1,5 @@
 
-import { Play } from 'lucide-react';
+import { Play, Pause, RotateCcw, Volume2, VolumeOff, Maximize, type LucideProps } from 'lucide-react';
 import type { SyncActionType, SyncAction, PlayerUIState } from "./Player";
 
 export interface ControlsProps {
@@ -134,85 +134,83 @@ function Controls({
 
     const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
+    const iconProps: LucideProps = {
+        // size: 48,
+        color: 'white',
+        strokeWidth: 1,
+        className: "fill-white",
+    };
 
     return (
-        <div className=' bg-amber-500'>
+        <div className=''>
             {/* left */}
-            <div>
+            <div
+                data-state={playerState}
+                className=" z-20 flex items-center gap-2.5 bg-linear-to-t from-black/85 to-transparent p-3 text-white opacity-100 transition-opacity duration-200   "
+            >
                 <button
                     type="button"
                     onClick={togglePlay}
+                    disabled={!isReady}
+                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
                 >
-                    <Play size={48} color="red" strokeWidth={1} />
+                    {playerState === "playing"
+                        ? <Pause {...iconProps} />
+                        : playerState === "ended"
+                            ? <RotateCcw {...iconProps} />
+                            : <Play {...iconProps} />}
+
                 </button>
-                {/* Current time */}
-                <div
-                    data-state={playerState}
-                    className="absolute right-0 bottom-0 left-0 z-20 flex items-center gap-2.5 bg-linear-to-t from-black/85 to-transparent p-3 text-white opacity-100 transition-opacity duration-200 data-[state=playing]:opacity-0 data-[state=playing]:group-hover:opacity-100"
+                <span className="min-w-10.5 text-center text-xs font-medium tabular-nums">
+                    {formatTime(currentTime)}
+                </span>
+
+
+                <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="0.1"
+                    value={progressPercent}
+                    disabled={!isReady}
+                    onChange={handleScrubChange}
+                    onMouseUp={handleScrubCommit}
+                    onTouchEnd={handleScrubCommit}
+                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                />
+
+                <span className="min-w-10.5 text-center text-xs font-medium tabular-nums">
+                    {formatTime(duration)}
+
+                </span>
+
+                <button
+                    type="button"
+                    onClick={toggleMute}
+                    disabled={!isReady}
+                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
                 >
-                    <button
-                        type="button"
-                        onClick={togglePlay}
-                        disabled={!isReady}
-                        className="cursor-pointer rounded bg-[#ff4757] px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#ff6b81] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        {playerState === "playing"
-                            ? "Pause"
-                            : playerState === "ended"
-                                ? "Replay"
-                                : "Play"}
-                    </button>
+                    {isMuted || volume === 0 ? <Volume2 /> : <VolumeOff />}
+                </button>
 
-                    <span className="min-w-10.5 text-center text-xs font-medium tabular-nums">
-                        {formatTime(currentTime)}
-                    </span>
+                <input
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="1"
+                    value={isMuted ? 0 : volume}
+                    disabled={!isReady}
+                    onChange={handleVolumeChange}
+                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                />
 
-                    <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="0.1"
-                        value={progressPercent}
-                        disabled={!isReady}
-                        onChange={handleScrubChange}
-                        onMouseUp={handleScrubCommit}
-                        onTouchEnd={handleScrubCommit}
-                        className="h-1.5 flex-1 cursor-pointer accent-[#ff4757] disabled:cursor-not-allowed disabled:opacity-50"
-                    />
-
-                    <span className="min-w-10.5 text-center text-xs font-medium tabular-nums">
-                        {formatTime(duration)}
-
-                    </span>
-
-                    <button
-                        type="button"
-                        onClick={toggleMute}
-                        disabled={!isReady}
-                        className="cursor-pointer rounded bg-[#ff4757] px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#ff6b81] disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                        {isMuted || volume === 0 ? "Unmute" : "Mute"}
-                    </button>
-
-                    <input
-                        type="range"
-                        min="0"
-                        max="100"
-                        step="1"
-                        value={isMuted ? 0 : volume}
-                        disabled={!isReady}
-                        onChange={handleVolumeChange}
-                        className="h-1.5 w-17.5 cursor-pointer accent-[#ff4757] disabled:cursor-not-allowed disabled:opacity-50"
-                    />
-
-                    <button
-                        type="button"
-                        onClick={toggleFullscreen}
-                        className="cursor-pointer rounded bg-[#ff4757] px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-[#ff6b81]"
-                    >
-                        ⛶
-                    </button>
-                </div>
+                <button
+                    type="button"
+                    onClick={toggleFullscreen}
+                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                >
+                    <Maximize />
+                </button>
 
             </div>
         </div>
