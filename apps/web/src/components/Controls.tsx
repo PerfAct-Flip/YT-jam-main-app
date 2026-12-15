@@ -142,30 +142,29 @@ function Controls({
     };
 
     return (
-        <div className=''>
-            {/* left */}
+        <div className="w-full">
             <div
                 data-state={playerState}
-                className=" z-20 flex items-center gap-2.5 bg-linear-to-t from-black/85 to-transparent p-3 text-white opacity-100 transition-opacity duration-200   "
+                className="z-20 flex w-full items-center gap-2.5 bg-linear-to-t from-black/85 to-transparent p-3 text-white opacity-100 transition-opacity duration-200"
             >
                 <button
                     type="button"
                     onClick={togglePlay}
                     disabled={!isReady}
-                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                    className="shrink-0 cursor-pointer px-3 py-1.5 text-white opacity-100 hover:opacity-80"
                 >
                     {playerState === "playing"
                         ? <Pause {...iconProps} />
                         : playerState === "ended"
                             ? <RotateCcw {...iconProps} />
                             : <Play {...iconProps} />}
-
                 </button>
-                <span className="min-w-10.5 text-center text-xs font-medium tabular-nums">
+
+                <span className="min-w-10.5 shrink-0 text-center text-xs font-medium tabular-nums">
                     {formatTime(currentTime)}
                 </span>
 
-
+                {/* Add flex-1 min-w-0 so the scrub bar stretches across the full width */}
                 <input
                     type="range"
                     min="0"
@@ -176,21 +175,20 @@ function Controls({
                     onChange={handleScrubChange}
                     onMouseUp={handleScrubCommit}
                     onTouchEnd={handleScrubCommit}
-                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                    className="min-w-0 flex-1 cursor-pointer py-1.5 text-white opacity-100 hover:opacity-80"
                 />
 
-                <span className="min-w-10.5 text-center text-xs font-medium tabular-nums">
+                <span className="min-w-10.5 shrink-0 text-center text-xs font-medium tabular-nums">
                     {formatTime(duration)}
-
                 </span>
 
                 <button
                     type="button"
                     onClick={toggleMute}
                     disabled={!isReady}
-                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                    className="shrink-0 cursor-pointer px-3 py-1.5 text-white opacity-100 hover:opacity-80"
                 >
-                    {isMuted || volume === 0 ? <Volume2 /> : <VolumeOff />}
+                    {isMuted || volume === 0 ? <Volume2 {...iconProps} /> : <VolumeOff {...iconProps} />}
                 </button>
 
                 <input
@@ -201,19 +199,19 @@ function Controls({
                     value={isMuted ? 0 : volume}
                     disabled={!isReady}
                     onChange={handleVolumeChange}
-                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                    className="w-24 shrink-0 cursor-pointer py-1.5 text-white opacity-100 hover:opacity-80"
                 />
 
                 <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="cursor-pointer  opacity-100 px-3 py-1.5  text-white hover:opacity-80"
+                    className="shrink-0 cursor-pointer px-3 py-1.5 text-white opacity-100 hover:opacity-80"
                 >
-                    <Maximize />
+                    <Maximize {...iconProps} />
                 </button>
-
             </div>
         </div>
+
     )
 }
 

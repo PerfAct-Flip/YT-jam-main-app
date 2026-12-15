@@ -112,6 +112,8 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
       if (!isMounted || !mountNodeRef.current) return;
 
       playerRef.current = new YT.Player(mountNodeRef.current, {
+        width: '100%',
+        height: '100%',
         videoId,
         playerVars: {
           autoplay: 0,
@@ -185,32 +187,35 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
     <div
       ref={containerRef}
       data-state={playerState}
-      className="w-full max-w-200 aspect-video overflow-hidden rounded-lg bg-black p-2 shadow-2xl"
+      className="yt-player-container group flex flex-col w-full max-w-200 overflow-hidden rounded-lg p-2 shadow-2xl"
     >
-      {/* Target container replaced by YouTube's <iframe> */}
-      <div
-        ref={mountNodeRef}
-        className="w-full border-0 [&>iframe]:h-full [&>iframe]:w-full"
-      />
+      {/* Video area: maintains 16:9 normally, stretches to fill available space in fullscreen */}
+      <div className="relative w-full aspect-video fullscreen:aspect-auto flex-1 min-h-0 bg-black">
+        <div ref={mountNodeRef} />
+      </div>
 
-      <Controls
-        isReady={isReady}
-        playerRef={playerRef}
-        playerState={playerState}
-        emitAction={emitAction}
-        currentTime={currentTime}
-        duration={duration}
-        isMuted={isMuted}
-        volume={volume}
-        isScrubbingRef={isScrubbingRef}
-        setCurrentTime={setCurrentTime}
-        setVolume={setVolume}
-        setIsMuted={setIsMuted}
-        lastVolumeRef={lastVolumeRef}
-        containerRef={containerRef}
-      />
-
+      {/* Controls sit naturally below the video without overlapping */}
+      <div className="w-full shrink-0">
+        <Controls
+          isReady={isReady}
+          playerRef={playerRef}
+          playerState={playerState}
+          emitAction={emitAction}
+          currentTime={currentTime}
+          duration={duration}
+          isMuted={isMuted}
+          volume={volume}
+          isScrubbingRef={isScrubbingRef}
+          setCurrentTime={setCurrentTime}
+          setVolume={setVolume}
+          setIsMuted={setIsMuted}
+          lastVolumeRef={lastVolumeRef}
+          containerRef={containerRef}
+        />
+      </div>
     </div>
+
+
   );
 }
 
