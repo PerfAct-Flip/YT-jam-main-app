@@ -1,5 +1,10 @@
 import express, { type Express, type Request, type Response, type Router } from 'express';
-import { getVideoDetail, type VideoDetail } from './services/youtube';
+import {
+  videoDetailResponseSchema,
+  videoIdSchema,
+  type VideoDetailResponse,
+} from "@workspace/shared";
+import { getVideoDetail } from './services/youtube';
 
 const app: Express = express();
 const router: Router = express.Router();
@@ -12,25 +17,28 @@ router.get('/health', (req: Request, res: Response) => {
 });
 
 router.get('/videos/:id', async (req: Request<{ id: string }>, res: Response) => {
-  const { id } = req.params;
+  const parsedId = videoIdSchema.safeParse(req.params.id);
+  if (!parsedId.success) {
+    return res.status(400).json({ error: "Invalid YouTube video ID" });
+  }
+
+  const id = parsedId.data;
 
   try {
-    const detail: VideoDetail | null = await getVideoDetail(id);
+    const detail = await getVideoDetail(id);
     if (!detail) {
       return res.status(404).json({ error: "Video not found" });
     }
-
-    const { title, duration, chapters } = detail;
-
-    return res.json({
+    const payload: VideoDetailResponse = videoDetailResponseSchema.parse({
       videoId: id,
-      title,
-      duration,
-      chapters,
+      ...detail,
     });
+
+    return res.json(payload);
+
   } catch (error) {
     console.error(`Error fetching video ${id}:`, error);
-    return res.status(500).json({ error: 'Failed to fetch video details' });
+    return res.status(500).json({ error: "Failed to fetch video details" });
   }
 });
 

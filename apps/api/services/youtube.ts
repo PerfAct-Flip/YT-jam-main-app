@@ -1,24 +1,30 @@
-interface YouTubeVideoItem {
-    id: string;
-    snippet?: {
-        title?: string;
-        // channelTitle?: string;
-        description?: string;
-    };
-    contentDetails?: {
-        duration?: string;
-    };
-}
+import { z } from "zod";
+import {
+    videoChapterSchema,
+    videoDetailSchema,
+    type VideoChapter,
+    type VideoDetail,
+} from "@workspace/shared";
 
-interface YouTubeVideosResponse {
-    items?: YouTubeVideoItem[];
-}
-
-export interface VideoDetail {
-    title: string,
-    duration: number
-    chapters: VideoChapter[]
-}
+const youtubeVideoResponseSchema = z.object({
+    items: z
+        .array(
+            z.object({
+                snippet: z
+                    .object({
+                        title: z.string().optional(),
+                        description: z.string().optional(),
+                    })
+                    .optional(),
+                contentDetails: z
+                    .object({
+                        duration: z.string().optional(),
+                    })
+                    .optional(),
+            })
+        )
+        .optional(),
+});
 
 function toSeconds(iso: string): number {
     const match = iso.match(
@@ -39,26 +45,24 @@ function toSeconds(iso: string): number {
     );
 }
 
-export interface VideoChapter {
-    start: number;
-    title: string;
-}
-
 export function toChapters(description: string): VideoChapter[] {
-    return description.split(/\r?\n/).flatMap((line) => {
+    const parsed: VideoChapter[] = [];
+    for (const line of description.split(/\r?\n/)) {
         const cleaned = line.trim().replace(/^[-*•]\s+/, "");
         const hit = cleaned.match(/^(?:(\d+):)?(\d{1,2}):(\d{2})\s+(.+)$/);
-        if (!hit) return [];
-
+        if (!hit) continue;
         const [, h, m, s, rawTitle] = hit;
-        if (!rawTitle) return [];
-        const title = (rawTitle ?? "").replace(/^[-–—]\s*/, "").trim();
-        const start = Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s);
-
-        return title ? [{ start, title }] : [];
-    });
+        if (!rawTitle) continue;
+        const candidate = {
+            start: Number(h ?? 0) * 3600 + Number(m) * 60 + Number(s),
+            title: (rawTitle ?? "").replace(/^[-–—]\s*/, "").trim()
+        }
+        const result = videoChapterSchema.safeParse(candidate);
+        if (result.success) parsed.push(result.data);
+    }
+    return parsed;
 }
-export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
+export async function getVideoDetail(videoId: string): Promise<VideoDetail | null> {
     const KEY = process.env.YOUTUBE_API_KEY;
 
     if (!KEY) throw new Error("Missing YouTube API key");
@@ -80,38 +84,34 @@ export async function getVideoDetail(videoId: string): Promise<VideoDetail> {
     //     }
     // }
 
+    const query = new URLSearchParams({
+        part: 'snippet,contentDetails',
+        id: videoId,
+        key: KEY
+    })
+    const endpoint = `https://youtube.googleapis.com/youtube/v3/videos?${query.toString()}`;
+    const response = await fetch(endpoint);
 
-    try {
-        const query = new URLSearchParams({
-            part: 'snippet,contentDetails',
-            id: videoId,
-            key: KEY
-        })
-        const endpoint = `https://youtube.googleapis.com/youtube/v3/videos?${query.toString()}`;
-        const response = await fetch(endpoint);
-
-        if (!response.ok) {
-            const errorBody = await response.text();
-            throw new Error(`YouTube API error (${response.status}): ${errorBody}`);
-        }
-
-        const data = (await response.json()) as YouTubeVideosResponse;
-        const video = data.items?.[0];
-        if (!video) {
-            throw new Error("Video not found");
-        }
-
-        const title = video.snippet?.title ?? "Untitled";
-        const duration = toSeconds(video.contentDetails?.duration ?? "");
-        const chapters = toChapters(video.snippet?.description ?? "");
-        return {
-            title,
-            duration,
-            chapters
-        };
-    } catch (err: any) {
-        throw new Error(err);
+    if (!response.ok) {
+        const errorBody = await response.text();
+        throw new Error(`YouTube API error (${response.status}): ${errorBody}`);
     }
+
+    const data = (await response.json());
+    const parsed = youtubeVideoResponseSchema.safeParse(data);
+    if (!parsed.success) {
+        throw new Error("Unexpected YouTube API response shape");
+    }
+
+    const video = parsed.data.items?.[0];
+    if (!video) return null;
+
+    const detail = {
+        title: video.snippet?.title ?? "Untitled",
+        duration: toSeconds(video.contentDetails?.duration ?? "PT0S"),
+        chapters: toChapters(video.snippet?.description ?? ""),
+    };
+    return videoDetailSchema.parse(detail);
 }
 // SAMPLE RESPONSE
 
