@@ -12,8 +12,9 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@workspace/ui": "workspace:*",
+    "@tanstack/react-query": "^5.108.11",
     "@workspace/shared": "workspace:*",
+    "@workspace/ui": "workspace:*",
     "axios": "^1.23.0",
     "lucide-react": "^1.92.0",
     "react": "^19.3.1",
