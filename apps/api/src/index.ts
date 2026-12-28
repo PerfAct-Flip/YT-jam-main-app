@@ -1,4 +1,5 @@
 import express, { type Express, type Request, type Response, type Router } from 'express';
+import cors from "cors";
 import {
   videoDetailResponseSchema,
   videoIdSchema,
@@ -11,6 +12,14 @@ const router: Router = express.Router();
 const port = 3000;
 const baseURL = '/api/v1';
 
+
+
+app.use(
+  cors({
+    origin: process.env.CORS_ORIGIN?.split(",") ?? ["http://localhost:5173", "http://localhost:3001"],
+    credentials: true,
+  })
+);
 app.use(express.json());
 router.get('/health', (req: Request, res: Response) => {
   res.json({ ok: true, mount: req.baseUrl }); // Returns "/api/v1"
