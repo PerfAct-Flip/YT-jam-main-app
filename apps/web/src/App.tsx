@@ -1,23 +1,12 @@
 // import { Button } from "@workspace/ui/components/button";
-import { useRef, useState } from "react";
-import SyncedYouTubePlayer, {
-  type SyncedYouTubePlayerHandle,
-  type SyncAction,
-} from "./components/Player";
+import { useState } from "react";
 
-export function App() {
-  const playerRef = useRef<SyncedYouTubePlayerHandle | null>(null);
-  const [videoId, setVideoId] = useState<string>("Z31OaWv3jIs");
+import VideoLinkInput from "./features/videos/components/VideoLinkInput";
+import Video from "./features/videos/components/Video";
 
-  const handleLocalAction = (action: SyncAction): void => {
-    console.log("Send to partner over WebSocket:", action);
-    // Later: socket.emit("video:sync", { roomId, ...action });
-  };
+function App() {
+  const [videoId, setVideoId] = useState<string | null>(null);
 
-  // Later, inside useEffect for your WebSocket / Supabase / Firebase listener:
-  // socket.on("video:sync", (remoteAction: SyncAction) => {
-  //   playerRef.current?.applyRemoteAction(remoteAction);
-  // });
 
   return (
     <div
@@ -26,13 +15,20 @@ export function App() {
         placeItems: "center",
         minHeight: "100vh",
         background: "#121212",
+        color: "#fff",
+        gap: "1.5rem",
+        padding: "2rem",
       }}
     >
-      <SyncedYouTubePlayer
-        ref={playerRef}
-        videoId={videoId}
-        onLocalAction={handleLocalAction}
-      />
+      <div className="w-full">
+        <VideoLinkInput onAddVideo={setVideoId} />
+      </div>
+
+      {videoId && (
+        <Video videoId={videoId}/>
+      )}
     </div>
   );
 }
+
+export default App;
