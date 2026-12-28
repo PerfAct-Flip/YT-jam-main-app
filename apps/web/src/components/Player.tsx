@@ -4,9 +4,11 @@ import {
   useState,
   useImperativeHandle,
   type Ref,
+  type ReactNode,
 } from "react";
 import { loadYouTubeAPI } from "../utils/loadYouTubeAPI";
 import Controls from "./Controls";
+import { YouTubePlayerContext } from "@/hooks/YoutubePlayerContext";
 // import "./SyncedYouTubePlayer.css";
 
 // Supported watch-party events sent between synced users
@@ -27,14 +29,17 @@ export interface SyncedYouTubePlayerHandle {
 }
 
 export interface SyncedYouTubePlayerProps {
-  videoId: string;
+  videoId : string,
+  totalDuration : number,
   onLocalAction?: (action: SyncAction) => void;
   ref?: Ref<SyncedYouTubePlayerHandle>; // React 19+ allows passing `ref` directly as a prop
+  children?: ReactNode;
 }
 
 export type PlayerUIState = "loading" | "playing" | "paused" | "ended" | "buffering";
 
-function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlayerProps) {
+function SyncedYouTubePlayer({ videoId , totalDuration , onLocalAction, ref, children }: SyncedYouTubePlayerProps) {
+
   // DOM & YouTube instance refs (mutated without causing React re-renders)
   const containerRef = useRef<HTMLDivElement | null>(null); // Outer wrapper (used for fullscreen)
   const mountNodeRef = useRef<HTMLDivElement | null>(null); // Empty div where YT.Player mounts its iframe
@@ -49,7 +54,7 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
   const [isReady, setIsReady] = useState<boolean>(false);
   const [playerState, setPlayerState] = useState<PlayerUIState>("loading");
   const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(totalDuration);
   const [volume, setVolume] = useState<number>(100);
   const [isMuted, setIsMuted] = useState<boolean>(false);
 
@@ -72,6 +77,7 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
 
   // Exposes imperative methods on `playerRef` for parent components / socket listeners
   useImperativeHandle(ref, () => ({
+    
     applyRemoteAction(action) {
       const player = playerRef.current;
       if (!player || !isReady) return;
@@ -182,40 +188,81 @@ function SyncedYouTubePlayer({ videoId, onLocalAction, ref }: SyncedYouTubePlaye
     return () => window.clearInterval(interval);
   }, [isReady]);
 
+  const seekTo = (seconds: number): void => {
+    if (!isReady || !playerRef.current) return;
+    const targetTime = Math.max(0, Math.min(seconds, duration));
+    playerRef.current.seekTo(targetTime, true);
+    setCurrentTime(targetTime);
+    emitAction("SEEK", { currentTime: targetTime });
+  };
+
+  const togglePlay = (): void => {
+    if (!isReady || !playerRef.current || !window.YT) return;
+    const state = playerRef.current.getPlayerState();
+
+    if (state === YT.PlayerState.PLAYING) {
+      playerRef.current.pauseVideo();
+      emitAction("PAUSE");
+    } else {
+      playerRef.current.playVideo();
+      emitAction("PLAY");
+    }
+  };
+
   return (
-    // `data-state` drives CSS visibility/styling for different playback states
-    <div
-      ref={containerRef}
-      data-state={playerState}
-      className="yt-player-container group flex flex-col w-full max-w-200 overflow-hidden rounded-lg p-2 shadow-2xl"
+    <YouTubePlayerContext.Provider
+      value={{
+        playerRef,
+        containerRef,
+        isScrubbingRef,
+        lastVolumeRef,
+        isReady,
+        playerState,
+        currentTime,
+        duration,
+        volume,
+        isMuted,
+        setCurrentTime,
+        setVolume,
+        setIsMuted,
+        emitAction,
+        seekTo,
+        togglePlay,
+      }}
     >
-      {/* Video area: maintains 16:9 normally, stretches to fill available space in fullscreen */}
-      <div className="relative w-full aspect-video fullscreen:aspect-auto flex-1 min-h-0 bg-black">
-        <div ref={mountNodeRef} />
+      {/* `data-state` drives CSS visibility/styling for different playback states */}
+      <div
+        ref={containerRef}
+        data-state={playerState}
+        className="yt-player-container group flex flex-col w-full max-w-200 overflow-hidden rounded-lg p-2 shadow-2xl"
+      >
+        {/* Video area: maintains 16:9 normally, stretches to fill available space in fullscreen */}
+        <div className="relative w-full aspect-video fullscreen:aspect-auto flex-1 min-h-0 bg-black">
+          <div ref={mountNodeRef} />
+        </div>
+
+        {/* Controls sit naturally below the video without overlapping */}
+        <div className="w-full shrink-0">
+          <Controls
+            isReady={isReady}
+            playerRef={playerRef}
+            playerState={playerState}
+            emitAction={emitAction}
+            currentTime={currentTime}
+            duration={duration}
+            isMuted={isMuted}
+            volume={volume}
+            isScrubbingRef={isScrubbingRef}
+            setCurrentTime={setCurrentTime}
+            setVolume={setVolume}
+            setIsMuted={setIsMuted}
+            lastVolumeRef={lastVolumeRef}
+            containerRef={containerRef}
+          />
+        </div>
+        {children}
       </div>
-
-      {/* Controls sit naturally below the video without overlapping */}
-      <div className="w-full shrink-0">
-        <Controls
-          isReady={isReady}
-          playerRef={playerRef}
-          playerState={playerState}
-          emitAction={emitAction}
-          currentTime={currentTime}
-          duration={duration}
-          isMuted={isMuted}
-          volume={volume}
-          isScrubbingRef={isScrubbingRef}
-          setCurrentTime={setCurrentTime}
-          setVolume={setVolume}
-          setIsMuted={setIsMuted}
-          lastVolumeRef={lastVolumeRef}
-          containerRef={containerRef}
-        />
-      </div>
-    </div>
-
-
+    </YouTubePlayerContext.Provider>
   );
 }
 
