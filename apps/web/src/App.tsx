@@ -1,32 +1,13 @@
-// import { Button } from "@workspace/ui/components/button";
-import { useState } from "react";
-
-import VideoLinkInput from "./features/videos/components/VideoLinkInput";
-import Video from "./features/videos/components/Video";
+import { Outlet } from "react-router";
+import Header from "@/components/Header";
 
 function App() {
-  const [videoId, setVideoId] = useState<string | null>(null);
-
-
   return (
-    <div
-      style={{
-        display: "grid",
-        placeItems: "center",
-        minHeight: "100vh",
-        background: "#121212",
-        color: "#fff",
-        gap: "1.5rem",
-        padding: "2rem",
-      }}
-    >
-      <div className="w-full">
-        <VideoLinkInput onAddVideo={setVideoId} />
-      </div>
-
-      {videoId && (
-        <Video videoId={videoId}/>
-      )}
+    <div className="grid h-screen w-full grid-rows-[1fr_4fr] gap-4 px-8 pt-8 pb-0 bg-amber-800 text-neutral-50">
+      <Header />
+      <main className="min-h-0 overflow-y-auto">
+        <Outlet />
+      </main>
     </div>
   );
 }
